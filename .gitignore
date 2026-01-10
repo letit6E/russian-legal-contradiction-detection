@@ -1,0 +1,45 @@
+# Data and corpora
+data/
+train.xlsx
+*.xlsx
+*.rar
+*.7z
+*.zip
+
+# Trained model weights
+e5_final_best/
+bge_ranker/
+configs/
+*.bin
+*.pt
+*.safetensors
+
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+.env
+env/
+venv/
+.venv/
+
+# Jupyter
+.ipynb_checkpoints/
+*.ipynb_checkpoints
+
+# IDE / OS
+.DS_Store
+.idea/
+.vscode/
+*.swp
+
+# Caches
+.mypy_cache/
+.pytest_cache/
+*.egg-info/
+
+# Generated HTML previews
+*.html
+
+# Claude
+.claude/
