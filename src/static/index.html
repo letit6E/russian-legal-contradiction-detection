@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Поиск юридических противоречий</title>
+<style>
+  :root {
+    --navy: #1e2a44;
+    --navy-light: #2d3e63;
+    --accent: #b08d57;       /* приглушённое золото */
+    --bg: #f4f2ed;           /* пергамент */
+    --card: #ffffff;
+    --text: #23262d;
+    --muted: #6b7280;
+    --green: #2f8f5b;
+    --green-bg: #e7f4ec;
+    --red: #c0392b;
+    --red-bg: #fbeae8;
+    --gray: #6b7280;
+    --gray-bg: #eceef1;
+    --border: #e3e0d8;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    background: var(--bg); color: var(--text); line-height: 1.5;
+  }
+  header {
+    background: linear-gradient(135deg, var(--navy), var(--navy-light));
+    color: #fff; padding: 22px 0; border-bottom: 3px solid var(--accent);
+  }
+  .container { max-width: 1080px; margin: 0 auto; padding: 0 24px; }
+  header .container { display: flex; align-items: center; gap: 16px; }
+  .logo { font-size: 30px; }
+  header h1 { font-size: 22px; font-weight: 600; letter-spacing: .2px; }
+  header p { font-size: 13px; opacity: .8; margin-top: 2px; }
+
+  main { padding: 28px 0 60px; }
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 22px; align-items: start; }
+  @media (max-width: 860px) { .grid { grid-template-columns: 1fr; } }
+
+  .card {
+    background: var(--card); border: 1px solid var(--border); border-radius: 10px;
+    padding: 20px; box-shadow: 0 1px 3px rgba(30,42,68,.06);
+  }
+  .card h2 { font-size: 15px; text-transform: uppercase; letter-spacing: .5px;
+             color: var(--navy); margin-bottom: 14px; font-weight: 700; }
+
+  .tabs { display: flex; gap: 8px; margin-bottom: 14px; }
+  .tab {
+    flex: 1; padding: 9px; border: 1px solid var(--border); background: #faf9f6;
+    border-radius: 8px; cursor: pointer; font-size: 13px; color: var(--muted);
+    text-align: center; transition: .15s;
+  }
+  .tab.active { background: var(--navy); color: #fff; border-color: var(--navy); }
+
+  textarea {
+    width: 100%; min-height: 200px; padding: 12px; border: 1px solid var(--border);
+    border-radius: 8px; font-size: 14px; resize: vertical; font-family: inherit;
+    background: #fcfbf8;
+  }
+  textarea:focus { outline: none; border-color: var(--accent); }
+
+  .filezone {
+    border: 2px dashed var(--border); border-radius: 8px; padding: 38px 16px;
+    text-align: center; color: var(--muted); cursor: pointer; background: #fcfbf8;
+  }
+  .filezone:hover { border-color: var(--accent); }
+  .filezone strong { color: var(--navy); }
+  #fileName { margin-top: 10px; font-size: 13px; color: var(--navy); font-weight: 600; }
+
+  .controls { display: flex; align-items: center; justify-content: space-between; margin-top: 14px; }
+  .toggle { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--muted); }
+  .toggle input { width: 16px; height: 16px; accent-color: var(--accent); }
+  .btn {
+    background: var(--accent); color: #fff; border: none; padding: 11px 26px;
+    border-radius: 8px; font-size: 14px; font-weight: 600; cursor: pointer; transition: .15s;
+  }
+  .btn:hover { background: #9a7846; }
+  .btn:disabled { background: #c9c4ba; cursor: not-allowed; }
+
+  #results { min-height: 120px; }
+  .placeholder { color: var(--muted); font-size: 14px; text-align: center; padding: 40px 10px; }
+  .spinner {
+    width: 28px; height: 28px; border: 3px solid var(--border); border-top-color: var(--accent);
+    border-radius: 50%; animation: spin .8s linear infinite; margin: 30px auto;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  .verdict { display: flex; align-items: center; gap: 12px; padding: 14px 16px;
+             border-radius: 8px; margin-bottom: 16px; }
+  .verdict .badge { font-weight: 700; font-size: 15px; }
+  .verdict .sub { font-size: 13px; color: var(--muted); }
+  .v-ok   { background: var(--green-bg); border-left: 4px solid var(--green); }
+  .v-ok .badge { color: var(--green); }
+  .v-bad  { background: var(--red-bg); border-left: 4px solid var(--red); }
+  .v-bad .badge { color: var(--red); }
+  .v-none { background: var(--gray-bg); border-left: 4px solid var(--gray); }
+  .v-none .badge { color: var(--gray); }
+
+  .meta-row { font-size: 13px; color: var(--muted); margin-bottom: 6px; }
+  .meta-row b { color: var(--text); }
+
+  .llm-box { background: #faf7f1; border: 1px solid var(--border); border-left: 4px solid var(--accent);
+             border-radius: 8px; padding: 12px 14px; margin: 14px 0; font-size: 14px; }
+  .llm-box .lbl { font-size: 11px; text-transform: uppercase; letter-spacing: .5px;
+                  color: var(--accent); font-weight: 700; margin-bottom: 4px; }
+
+  .norms-title { font-size: 12px; text-transform: uppercase; letter-spacing: .5px;
+                 color: var(--navy); font-weight: 700; margin: 16px 0 8px; }
+  .norm { border: 1px solid var(--border); border-radius: 8px; padding: 10px 12px; margin-bottom: 8px; }
+  .norm.top { border-color: var(--accent); background: #fdfbf6; }
+  .norm-head { display: flex; justify-content: space-between; align-items: center; font-size: 14px; }
+  .norm-head .art { font-weight: 600; color: var(--navy); }
+  .norm-head .doc { font-size: 12px; color: var(--muted); }
+  .score-bar { height: 5px; background: var(--border); border-radius: 3px; margin-top: 7px; overflow: hidden; }
+  .score-bar > div { height: 100%; background: var(--accent); }
+  .norm .prev { font-size: 12px; color: var(--muted); margin-top: 7px; max-height: 0; overflow: hidden;
+                transition: max-height .2s; }
+  .norm.open .prev { max-height: 200px; }
+  footer { text-align: center; color: var(--muted); font-size: 12px; padding: 20px; }
+</style>
+</head>
+<body>
+<header>
+  <div class="container">
+    <div class="logo">⚖️</div>
+    <div>
+      <h1>Поиск юридических противоречий</h1>
+      <p>RAG-система: судебное постановление → норма кодекса → проверка квалификации</p>
+    </div>
+  </div>
+</header>
+
+<main class="container">
+  <div class="grid">
+    <!-- ВВОД -->
+    <section class="card">
+      <h2>Входные данные</h2>
+      <div class="tabs">
+        <div class="tab active" data-mode="fragment" onclick="switchTab('fragment')">Фрагмент текста</div>
+        <div class="tab" data-mode="file" onclick="switchTab('file')">Документ .docx</div>
+      </div>
+
+      <div id="pane-fragment">
+        <textarea id="fragment" placeholder="Вставьте фрагмент судебного постановления, например:&#10;&#10;Признать виновным в совершении административного правонарушения, предусмотренного ч. 3.1 ст. 18.8 КоАП РФ..."></textarea>
+      </div>
+
+      <div id="pane-file" style="display:none;">
+        <div class="filezone" id="filezone" onclick="document.getElementById('fileInput').click()">
+          <div>📄 <strong>Выберите .docx</strong> или перетащите сюда</div>
+          <div id="fileName"></div>
+        </div>
+        <input type="file" id="fileInput" accept=".docx" style="display:none">
+      </div>
+
+      <div class="controls">
+        <label class="toggle">
+          <input type="checkbox" id="useLlm"> <span id="llmLabel">LLM-судья (DeepSeek)</span>
+        </label>
+        <button class="btn" id="analyzeBtn" onclick="analyze()">Анализировать</button>
+      </div>
+    </section>
+
+    <!-- РЕЗУЛЬТАТ -->
+    <section class="card">
+      <h2>Результат</h2>
+      <div id="results">
+        <div class="placeholder">Введите фрагмент или загрузите документ и нажмите «Анализировать».</div>
+      </div>
+    </section>
+  </div>
+</main>
+
+<footer>Курсовая работа · выявление юридических противоречий · RAG (multilingual-e5 + bge-reranker) + LLM</footer>
+
+<script>
+let MODE = 'fragment';
+let FILE = null;
+
+async function initStatus() {
+  try {
+    const r = await fetch('/api/status'); const s = await r.json();
+    if (!s.llm_available) {
+      const cb = document.getElementById('useLlm');
+      cb.checked = false; cb.disabled = true;
+      document.getElementById('llmLabel').textContent = 'LLM-судья (нет SOY_TOKEN)';
+      document.querySelector('.toggle').style.opacity = .5;
+    }
+  } catch (e) {}
+}
+initStatus();
+
+function switchTab(mode) {
+  MODE = mode;
+  document.querySelectorAll('.tab').forEach(t => t.classList.toggle('active', t.dataset.mode === mode));
+  document.getElementById('pane-fragment').style.display = mode === 'fragment' ? 'block' : 'none';
+  document.getElementById('pane-file').style.display = mode === 'file' ? 'block' : 'none';
+}
+
+const fileInput = document.getElementById('fileInput');
+fileInput.addEventListener('change', e => {
+  FILE = e.target.files[0];
+  document.getElementById('fileName').textContent = FILE ? '✓ ' + FILE.name : '';
+});
+const fz = document.getElementById('filezone');
+['dragover','dragleave','drop'].forEach(ev => fz.addEventListener(ev, e => { e.preventDefault();
+  if (ev === 'drop' && e.dataTransfer.files.length) {
+    FILE = e.dataTransfer.files[0];
+    document.getElementById('fileName').textContent = '✓ ' + FILE.name;
+  }
+}));
+
+function verdictView(flag) {
+  if (flag === 'consistent') return { cls: 'v-ok', txt: 'Соответствует', sub: 'Квалификация согласуется с содержанием' };
+  if (flag === 'contradiction' || flag === 'mismatch')
+    return { cls: 'v-bad', txt: 'Обнаружено противоречие', sub: 'Применённая норма не соответствует содержанию' };
+  return { cls: 'v-none', txt: 'Ссылка не найдена', sub: 'В тексте нет явной ссылки на статью' };
+}
+
+function render(data) {
+  if (data.error) { return `<div class="verdict v-none"><div><div class="badge">Ошибка</div><div class="sub">${data.error}</div></div></div>`; }
+  const v = verdictView(data.flag);
+  let html = `<div class="verdict ${v.cls}"><div>
+      <div class="badge">${v.txt}</div><div class="sub">${v.sub}</div></div></div>`;
+
+  if (data.cited) html += `<div class="meta-row">Применено судом: <b>${data.cited}</b>` +
+    (data.part_exists === false ? ' <span style="color:var(--red)">(части не существует в кодексе)</span>' : '') + `</div>`;
+  if (data.reason) html += `<div class="meta-row">Обоснование: ${data.reason}</div>`;
+
+  if (data.llm) {
+    const c = data.llm.is_contradiction;
+    html += `<div class="llm-box"><div class="lbl">Заключение LLM</div>` +
+      (c !== undefined && c !== null ? `<div class="meta-row">Противоречие: <b>${c ? 'да' : 'нет'}</b></div>` : '') +
+      `<div>${data.llm.explanation || ''}</div></div>`;
+  }
+
+  if (data.retrieved && data.retrieved.length) {
+    const scores = data.retrieved.map(n => n.score);
+    const mn = Math.min(...scores), mx = Math.max(...scores);
+    html += `<div class="norms-title">Найденные нормы (RAG, top-${data.retrieved.length})</div>`;
+    data.retrieved.forEach((n, i) => {
+      const w = mx > mn ? Math.round((n.score - mn) / (mx - mn) * 100) : 100;
+      html += `<div class="norm ${i === 0 ? 'top' : ''}" onclick="this.classList.toggle('open')">
+        <div class="norm-head"><span class="art">${n.article} · ч.${n.part}</span>
+          <span class="doc">${n.doc} · ${n.score.toFixed(3)}</span></div>
+        <div class="score-bar"><div style="width:${w}%"></div></div>
+        <div class="prev">${n.preview}…</div></div>`;
+    });
+  }
+  return html;
+}
+
+async function analyze() {
+  const btn = document.getElementById('analyzeBtn');
+  const res = document.getElementById('results');
+  const useLlm = document.getElementById('useLlm').checked;
+  btn.disabled = true; res.innerHTML = '<div class="spinner"></div>';
+  try {
+    let data;
+    if (MODE === 'fragment') {
+      const text = document.getElementById('fragment').value.trim();
+      if (!text) { res.innerHTML = '<div class="placeholder">Введите текст фрагмента.</div>'; btn.disabled = false; return; }
+      const r = await fetch('/api/analyze-fragment', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ text, use_llm: useLlm, top_k: 5 })
+      });
+      data = await r.json();
+    } else {
+      if (!FILE) { res.innerHTML = '<div class="placeholder">Выберите .docx файл.</div>'; btn.disabled = false; return; }
+      const fd = new FormData(); fd.append('file', FILE); fd.append('use_llm', useLlm);
+      const r = await fetch('/api/analyze-file', { method: 'POST', body: fd });
+      data = await r.json();
+    }
+    res.innerHTML = render(data);
+  } catch (e) {
+    res.innerHTML = `<div class="placeholder">Ошибка запроса: ${e}</div>`;
+  } finally { btn.disabled = false; }
+}
+</script>
+</body>
+</html>

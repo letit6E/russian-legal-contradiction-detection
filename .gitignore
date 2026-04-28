@@ -38,8 +38,9 @@ venv/
 .pytest_cache/
 *.egg-info/
 
-# Generated HTML previews
+# Generated HTML previews (but keep the app frontend)
 *.html
+!src/static/*.html
 
 # Claude
 .claude/
