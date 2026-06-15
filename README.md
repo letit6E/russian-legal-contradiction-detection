@@ -29,7 +29,7 @@ Court ruling text
              │ ranked norms
              ▼
 ┌─────────────────────────────┐
-│  3. LLM judge               │  DeepSeek-V3 via Eliza proxy
+│  3. LLM judge               │  any OpenAI-compatible API
 │     deed vs cited article   │  full article text injected to resolve
 │     → is_contradiction      │  cross-part references
 └─────────────────────────────┘
@@ -70,7 +70,7 @@ Positive = contradiction (misqualification). Hybrid calls the LLM only on retrie
 ```
 src/
   pipeline.py              — main 4-stage pipeline (LegalContradictionPipeline)
-  llm_judge.py             — LLM judge via DeepSeek / Eliza proxy
+  llm_judge.py             — LLM judge via any OpenAI-compatible API
   app.py                   — FastAPI web service
   static/index.html        — web frontend
   evaluate_retrieval.py    — retrieval metrics (R@k, MRR)
@@ -108,10 +108,11 @@ pip install -r requirements.txt
 
 Place legal code documents in `data/raw/Кодексы и инструкции/` and trained model weights in `e5_final_best/` and `bge_ranker/`.
 
-**LLM judge** requires a DeepSeek-compatible API token:
+**LLM judge** requires an OpenAI-compatible API key:
 ```bash
-export SOY_TOKEN=<your_token>
-export SOY_SKIP_SSL_VERIFY=1   # for corporate proxy
+export LLM_API_KEY=<your_api_key>
+export LLM_API_URL=<endpoint_url>   # optional, defaults to OpenAI
+export LLM_MODEL=<model_name>       # optional, defaults to gpt-4o-mini
 ```
 
 ## Running
@@ -127,10 +128,10 @@ uvicorn src.app:app --reload
 python src/evaluate_retrieval.py --data data/test_dataset.xlsx
 
 # e2e on benchmark (retrieval / llm / hybrid)
-SOY_SKIP_SSL_VERIFY=1 python src/evaluate_benchmark_e2e.py --mode hybrid
+python src/evaluate_benchmark_e2e.py --mode hybrid
 
 # hybrid using cached GPU retrieval results
-SOY_SKIP_SSL_VERIFY=1 python src/evaluate_hybrid.py
+python src/evaluate_hybrid.py
 ```
 
 ## Training Data Construction

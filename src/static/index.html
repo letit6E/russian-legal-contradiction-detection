@@ -185,7 +185,7 @@ async function initStatus() {
     if (!s.llm_available) {
       const cb = document.getElementById('useLlm');
       cb.checked = false; cb.disabled = true;
-      document.getElementById('llmLabel').textContent = 'LLM-судья (нет SOY_TOKEN)';
+      document.getElementById('llmLabel').textContent = 'LLM-судья (нет LLM_API_KEY)';
       document.querySelector('.toggle').style.opacity = .5;
     }
   } catch (e) {}

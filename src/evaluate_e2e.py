@@ -12,8 +12,7 @@
 
 Запуск:
     python src/evaluate_e2e.py            # эвристика (article-level), без LLM
-    SOY_SKIP_SSL_VERIFY=1 \\
-      python src/evaluate_e2e.py --llm    # + LLM (детерминированная проверка + семантика)
+    python src/evaluate_e2e.py --llm      # + LLM (детерминированная проверка + семантика)
 
 Результат → data/e2e_eval.json
 """

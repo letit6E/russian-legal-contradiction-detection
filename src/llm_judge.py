@@ -1,15 +1,11 @@
 """
 LLM-стадия: судья противоречий + генерация объяснения.
 
-Использует корпоративный OpenAI-совместимый прокси (Eliza/OpenRouter).
-Токен берётся из переменной окружения SOY_TOKEN:
+Использует любой OpenAI-совместимый API. Настройка через переменные окружения:
 
-    export SOY_TOKEN=...        # рабочий OAuth-токен
-    python src/pipeline.py --llm
-
-Эндпоинт и формат заголовка повторяют рабочий curl:
-    POST https://api.eliza.yandex.net/openrouter/v1/chat/completions
-    authorization: OAuth <token>
+    LLM_API_KEY  — API-ключ (обязательно)
+    LLM_API_URL  — URL эндпоинта (по умолчанию: OpenAI)
+    LLM_MODEL    — имя модели (по умолчанию: gpt-4o-mini)
 """
 
 import os
@@ -18,26 +14,25 @@ import json
 
 import requests
 
-ELIZA_URL     = "https://api.eliza.yandex.net/openrouter/v1/chat/completions"
-DEFAULT_MODEL = "deepseek/deepseek-v3.1-terminus"
+DEFAULT_API_URL = "https://api.openai.com/v1/chat/completions"
+DEFAULT_MODEL   = os.environ.get("LLM_MODEL", "gpt-4o-mini")
 
 
 def _post_chat(prompt, token, model, timeout, verify, retries=2):
     """POST с повтором при таймауте/сетевой ошибке. Возвращает content."""
+    url = os.environ.get("LLM_API_URL", DEFAULT_API_URL)
     last_err = None
     for attempt in range(retries + 1):
         try:
             resp = requests.post(
-                ELIZA_URL,
-                headers={"authorization": f"OAuth {token}", "content-type": "application/json"},
+                url,
+                headers={"authorization": f"Bearer {token}", "content-type": "application/json"},
                 json={"model": model, "messages": [{"role": "user", "content": prompt}],
                       "temperature": 0.0},
                 timeout=timeout, verify=verify,
             )
             resp.raise_for_status()
-            body = resp.json()
-            payload = body.get("response", body)  # Eliza оборачивает в {"response": ...}
-            return payload["choices"][0]["message"]["content"]
+            return resp.json()["choices"][0]["message"]["content"]
         except (requests.exceptions.RequestException, KeyError) as e:
             last_err = e
     raise last_err
@@ -146,11 +141,11 @@ def judge_deed_vs_cited(deed, article, part, cited_part_text=None, part_exists=T
 
 
 def _get_token(token=None):
-    token = token or os.environ.get("SOY_TOKEN")
+    token = token or os.environ.get("LLM_API_KEY")
     if not token:
         raise RuntimeError(
-            "Не найден токен. Установи переменную окружения SOY_TOKEN "
-            "или передай token=... в judge_contradiction()."
+            "Не найден токен. Установи переменную окружения LLM_API_KEY "
+            "или передай token=... в вызове функции."
         )
     return token
 
@@ -168,15 +163,8 @@ def _parse_json(content):
 
 
 def _resolve_verify():
-    """SSL-проверка для корпоративного эндпоинта.
-    SOY_CA_BUNDLE=/path/to/ca.pem  → использовать этот CA (правильный способ)
-    SOY_SKIP_SSL_VERIFY=1          → отключить проверку (для внутреннего прокси)
-    иначе                          → стандартная проверка (certifi)
-    """
-    ca = os.environ.get("SOY_CA_BUNDLE")
-    if ca:
-        return ca
-    if os.environ.get("SOY_SKIP_SSL_VERIFY") == "1":
+    """SSL verification. Set LLM_SKIP_SSL_VERIFY=1 to disable (e.g. for a local proxy)."""
+    if os.environ.get("LLM_SKIP_SSL_VERIFY") == "1":
         import urllib3
         urllib3.disable_warnings(urllib3.exceptions.InsecureRequestWarning)
         return False

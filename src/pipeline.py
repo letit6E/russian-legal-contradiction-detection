@@ -142,8 +142,8 @@ class LegalContradictionPipeline:
 
         if use_llm:
             import os
-            assert os.environ.get("SOY_TOKEN"), "Установи SOY_TOKEN для LLM-стадии"
-            print("[pipeline] LLM-стадия включена (DeepSeek через Eliza)")
+            assert os.environ.get("LLM_API_KEY"), "Установи LLM_API_KEY для LLM-стадии"
+            print("[pipeline] LLM-стадия включена")
 
     def _build_or_load_index(self):
         CACHE_DIR.mkdir(parents=True, exist_ok=True)
@@ -378,7 +378,7 @@ if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     ap.add_argument("--file", default=None, help="путь к .docx постановлению")
     ap.add_argument("--nli", action="store_true", help="включить NLI-стадию")
-    ap.add_argument("--llm", action="store_true", help="включить LLM-стадию (нужен SOY_TOKEN)")
+    ap.add_argument("--llm", action="store_true", help="включить LLM-стадию (нужен LLM_API_KEY)")
     ap.add_argument("--top_k", type=int, default=5)
     args = ap.parse_args()
     demo(file=args.file, use_nli=args.nli, use_llm=args.llm, top_k=args.top_k)

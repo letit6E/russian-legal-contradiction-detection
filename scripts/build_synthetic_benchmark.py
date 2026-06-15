@@ -11,8 +11,8 @@
   - retrieval: фрагмент → правильная статья (gold);
   - contradiction detection: процитированная статья совпадает с содержанием?
 
-Запуск (нужен SOY_TOKEN для DeepSeek):
-    SOY_SKIP_SSL_VERIFY=1 python scripts/build_synthetic_benchmark.py --n 200
+Запуск (нужен LLM_API_KEY):
+    python scripts/build_synthetic_benchmark.py --n 200
 
 Выход:
     data/benchmark/benchmark.jsonl   — полный датасет (по строке на постановление)

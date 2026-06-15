@@ -9,7 +9,7 @@ LLM работает только на зафлаганных делах → у�
 сохраняя его recall. Переиспользует data/benchmark/e2e_retrieval_results.json (GPU-кэш).
 
 Запуск:
-    SOY_SKIP_SSL_VERIFY=1 python src/evaluate_hybrid.py
+    python src/evaluate_hybrid.py
 """
 
 import json

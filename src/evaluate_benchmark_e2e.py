@@ -9,7 +9,7 @@
   4. сравниваем с меткой is_correct_doc.
 
 Запуск:
-    SOY_SKIP_SSL_VERIFY=1 python src/evaluate_benchmark_e2e.py --data data/benchmark/benchmark.xlsx
+    python src/evaluate_benchmark_e2e.py --data data/benchmark/benchmark.xlsx
 
 Метрики: accuracy / precision / recall / F1 (positive = противоречие).
 """

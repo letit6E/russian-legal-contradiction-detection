@@ -2,12 +2,12 @@
 Веб-сервис поиска юридических противоречий (FastAPI + HTML).
 
 Запуск:
-    SOY_SKIP_SSL_VERIFY=1 uvicorn app:app --host 0.0.0.0 --port 8000 --app-dir src
+    uvicorn app:app --host 0.0.0.0 --port 8000 --app-dir src
     # или из корня проекта:
-    SOY_SKIP_SSL_VERIFY=1 python src/app.py
+    python src/app.py
 
 Модели грузятся один раз при старте (~30-40 с с кэшем эмбеддингов).
-LLM-стадия доступна только если задан SOY_TOKEN (корпоративный прокси Eliza).
+LLM-стадия доступна только если задан LLM_API_KEY.
 """
 
 import os
@@ -28,7 +28,7 @@ STATE = {}
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    llm_available = bool(os.environ.get("SOY_TOKEN"))
+    llm_available = bool(os.environ.get("LLM_API_KEY"))
     print("[app] Инициализация пайплайна (модели грузятся один раз)...")
     STATE["pipe"] = LegalContradictionPipeline(
         use_reranker=True, use_nli=False, use_llm=llm_available
