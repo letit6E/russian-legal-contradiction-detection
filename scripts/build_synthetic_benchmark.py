@@ -48,7 +48,7 @@ PATCH_FRACTION = 0.4   # доля постановлений с внесённы
 # ── Отбор статей-составов (с санкцией) ───────────────────────────────
 
 def get_offense_articles():
-    """Статьи-составы КоАП (с 'влечет') и УК (с 'наказывается')."""
+    """Статьи-составы КоАП (с 'влечет'), УК (с 'наказывается') и ТК (трудовые нормы)."""
     chunks = load_all_chunks(ROOT / "data" / "raw" / "Кодексы и инструкции")
     from collections import defaultdict
     arts, parts_by_art = [], defaultdict(set)
@@ -62,6 +62,15 @@ def get_offense_articles():
             code, is_offense = "КоАП", "влечет" in low or "влечёт" in low
         elif c["doc_name"] == "УК РФ":
             code, is_offense = "УК", ("наказывается" in low or "наказываются" in low)
+        elif c["doc_name"] == "ТК РФ":
+            code = "ТК"
+            # Трудовые нормы: расторжение договора, запреты, обязанности работодателя
+            is_offense = (
+                "расторжени" in low or "прекращени" in low or
+                "не допускается" in low or "запрещается" in low or
+                "обязан" in low or "несёт ответственность" in low or
+                "вправе расторгнуть" in low or "увольнение" in low
+            )
         else:
             continue
         parts_by_art[(code, art_num)].add(c["part"].rstrip(".").rstrip(")"))
@@ -94,6 +103,27 @@ ADAPT_PROMPT = """\
 и назначить ..."}}\
 """
 
+ADAPT_PROMPT_TK = """\
+Вот фрагмент реального судебного акта — образец ПОДЛИННОГО канцелярского стиля:
+\"\"\"{skeleton}\"\"\"
+
+Используя его стиль, напиши НОВОЕ решение суда по трудовому спору на основе нормы:
+ТК РФ {article} ч.{part}:
+\"\"\"{norm}\"\"\"
+
+Сценарий: работодатель нарушил указанную норму ТК РФ (неверная квалификация увольнения, \
+нарушение процедуры, неправомерные действия). Суд рассматривает иск работника.
+
+Требования:
+- официальный стиль, обезличивание (ФИО вымышленные, организация — «организация»/ООО «Наименование»);
+- блок «установил»: факты трудового спора, описание нарушения нормы СТРОГО по тексту статьи;
+- блок «постановил»: решение суда со ссылкой на {cite} ТК РФ (восстановление/взыскание/отказ).
+
+Верни только JSON:
+{{"ustanovil": "<описание обстоятельств трудового спора, 4-8 предложений>", \
+"postanovil": "Установить нарушение работодателем {cite} ТК РФ. <решение суда по существу спора.>"}}\
+"""
+
 
 def _parse_json(txt):
     t = txt.strip()
@@ -103,12 +133,18 @@ def _parse_json(txt):
     return json.loads(m.group(0))
 
 
-def adapt(skeleton, art, token, verify, model):
+def adapt(skeleton, art, token, verify, model="deepseek/deepseek-v3.1-terminus"):
     cite = f"ст. {art['article']} ч.{art['part']}"
-    prompt = ADAPT_PROMPT.format(
-        skeleton=skeleton[:1500], code=art["code"], article=art["article"],
-        part=art["part"], norm=art["text"][:800], cite=cite,
-    )
+    if art["code"] == "ТК":
+        prompt = ADAPT_PROMPT_TK.format(
+            skeleton=skeleton[:1500], article=art["article"],
+            part=art["part"], norm=art["text"][:800], cite=cite,
+        )
+    else:
+        prompt = ADAPT_PROMPT.format(
+            skeleton=skeleton[:1500], code=art["code"], article=art["article"],
+            part=art["part"], norm=art["text"][:800], cite=cite,
+        )
     out = _post_chat(prompt, token, model, 120, verify)
     d = _parse_json(out)
     if "ustanovil" not in d or "postanovil" not in d:

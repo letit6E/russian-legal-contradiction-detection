@@ -14,13 +14,13 @@ import json
 
 import requests
 
-DEFAULT_API_URL = "https://api.openai.com/v1/chat/completions"
+DEFAULT_API_URL = os.environ.get("LLM_API_URL", "https://api.openai.com/v1/chat/completions")
 DEFAULT_MODEL   = os.environ.get("LLM_MODEL", "gpt-4o-mini")
 
 
 def _post_chat(prompt, token, model, timeout, verify, retries=2):
     """POST с повтором при таймауте/сетевой ошибке. Возвращает content."""
-    url = os.environ.get("LLM_API_URL", DEFAULT_API_URL)
+    url = DEFAULT_API_URL  # уже содержит значение из env (см. выше)
     last_err = None
     for attempt in range(retries + 1):
         try:

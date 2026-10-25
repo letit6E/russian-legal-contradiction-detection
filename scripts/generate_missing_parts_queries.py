@@ -148,9 +148,9 @@ def main():
         if fpath.name.startswith('~'): continue
         all_chunks.extend(chunk_by_parts(fpath.stem, parse_docx(fpath)))
 
-    # Только КоАП (основной кодекс)
-    koap_chunks = [c for c in all_chunks if 'КоАП' in c['doc_name']]
-    print(f'КоАП чанков: {len(koap_chunks)}')
+    # КоАП + ТК (основные целевые кодексы)
+    koap_chunks = [c for c in all_chunks if 'КоАП' in c['doc_name'] or c['doc_name'] == 'ТК РФ']
+    print(f'КоАП + ТК чанков: {len(koap_chunks)}')
 
     # ── Считаем текущее покрытие ──────────────────────────────────────
     coverage = defaultdict(int)

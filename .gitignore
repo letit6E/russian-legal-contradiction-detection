@@ -5,11 +5,13 @@ train.xlsx
 *.rar
 *.7z
 *.zip
+backups/
 
 # Trained model weights
 e5_final_best/
 bge_ranker/
-configs/
+models/
+bge_reranker_finetuned/
 *.bin
 *.pt
 *.safetensors
@@ -44,3 +46,11 @@ venv/
 
 # Claude
 .claude/
+
+# Coursework and presentation stay local
+/thesis/
+/thesis-en/
+/thesis-gost/
+/presentation/
+/Report_*.pdf
+/Оформление_курсовых_работ_по_ГОСТ_рекомендации.docx

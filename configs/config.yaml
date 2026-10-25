@@ -1,0 +1,32 @@
+paths:
+  raw_docs: data/raw/Кодексы и инструкции
+  raw_rulings: data/raw/Примеры постановлений
+  train_xlsx: train.xlsx
+  processed_chunks: data/processed/chunks.json
+  processed_rulings: data/processed/rulings.json
+  train_dataset: data/train/dataset.json
+  index_dir: data/processed/indices
+
+embedding_models:
+  - name: multilingual-e5-large
+    model_id: intfloat/multilingual-e5-large
+    prefix_query: "query: "
+    prefix_passage: "passage: "
+  - name: LaBSE
+    model_id: sentence-transformers/LaBSE
+    prefix_query: ""
+    prefix_passage: ""
+  - name: sbert-large-nlu-ru
+    model_id: ai-forever/sbert_large_nlu_ru
+    prefix_query: ""
+    prefix_passage: ""
+
+nli_models:
+  - name: mDeBERTa-xnli
+    model_id: MoritzLaurer/mDeBERTa-v3-base-xnli-multilingual-nli-2mil7
+
+retrieval:
+  top_k: 10
+
+classification:
+  contradiction_threshold: 0.5
